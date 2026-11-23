@@ -1,5 +1,11 @@
 # @t007/dialog
 
+## 1.0.0
+
+### Major Changes
+
+- Official v1.0.0 stable release: Pure JS accessible dialog system, updated to @t007/utils v1.0.0.
+
 ## 0.0.64
 
 ### Patch Changes

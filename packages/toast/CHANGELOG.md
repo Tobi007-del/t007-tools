@@ -1,5 +1,11 @@
 # @t007/toast
 
+## 1.0.0
+
+### Major Changes
+
+- Official v1.0.0 stable release: Pure JS toast notification system, updated to @t007/utils v1.0.0.
+
 ## 0.0.70
 
 ### Patch Changes

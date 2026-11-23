@@ -1,5 +1,11 @@
 # @t007/input
 
+## 1.0.0
+
+### Major Changes
+
+- Official v1.0.0 stable release: Pure JS and React input system, updated to @t007/utils v1.0.0.
+
 ## 0.0.63
 
 ### Patch Changes

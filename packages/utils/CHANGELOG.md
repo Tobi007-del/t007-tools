@@ -1,5 +1,11 @@
 # @t007/utils
 
+## 1.0.0
+
+### Major Changes
+
+- Official v1.0.0 stable release: High-performance utilities for the t007 ecosystem, updated with sia-reactor v1.0.0.
+
 ## 0.0.64
 
 ### Patch Changes
