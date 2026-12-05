@@ -1,5 +1,6 @@
 import { clamp } from "../../../core/num";
-import type { Config, TargetIndexConfig } from "./types";
+import { ARROW_NAV_DEFAULT_CONFIG } from "./consts";
+import type { ArrowNavigationConfig, TargetIndexConfig } from "./types";
 
 export const getTargetIndex = ({ key, currIndex, length, gridX, gridY, vGridY, loop, ctrlKey = false, rtl }: TargetIndexConfig): number => {
   const rowStart = currIndex - (currIndex % gridX),
@@ -41,7 +42,7 @@ export const getCommonAncestor = (first?: HTMLElement | null, second?: HTMLEleme
 
 export const getGrid = (all: HTMLElement[], x = true, y = true, vY = true) => {
   const len = all.length,
-    grid: Config["grid"] = {};
+    grid: ArrowNavigationConfig["grid"] = {};
   if (!len || (!x && !y && !vY)) return grid;
   let cols = all.findIndex((el) => el.offsetTop !== all[0].offsetTop);
   cols = cols > 0 ? cols : len;
@@ -56,3 +57,5 @@ export const getGrid = (all: HTMLElement[], x = true, y = true, vY = true) => {
   }
   return grid;
 };
+
+export const isItemDisabled = (el?: HTMLElement, selector = ARROW_NAV_DEFAULT_CONFIG.disabledSelector) => !el || el.matches(selector);

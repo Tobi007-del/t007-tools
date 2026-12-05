@@ -1,12 +1,12 @@
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
-import type { Config, KeyEvent } from "./types";
-import { getTargetIndex, getGrid, getCommonAncestor } from "./utils";
-import { DEFAULT_CONFIG, NAV_KEYS, H_NAV_KEYS } from "./consts";
+import type { ArrowNavigationConfig, KeyEvent } from "./types";
+import { getTargetIndex, getGrid, getCommonAncestor, isItemDisabled } from "./utils";
+import { ARROW_NAV_DEFAULT_CONFIG, NAV_KEYS, H_NAV_KEYS } from "./consts";
 import { getActiveEl } from "../../../core/dom";
 
 /** A React hook for managing robustarrow-key roving focus navigation. */
-export function useArrowNavigation(containerRef: React.RefObject<HTMLElement>, config: Config = {}) {
-  const { enabled: isEnabled, selector, focusOnHover, loop, virtual, typeahead: isTypeahead, rovingTab, resetMs, activeClass, inputSelector, defaultTabbableIndex, baseTabIndex, grid, rtl: isRtl, focusOptions, scrollIntoView, onSelect, onFocusOut } = { ...DEFAULT_CONFIG, ...config },
+export function useArrowNavigation(containerRef: React.RefObject<HTMLElement>, config: ArrowNavigationConfig = {}) {
+  const { enabled: isEnabled, selector, focusOnHover, loop, virtual, typeahead: isTypeahead, rovingTab, resetMs, activeClass, inputSelector, disabledSelector, defaultTabbableIndex, baseTabIndex, grid, rtl: isRtl, focusOptions, scrollIntoView, onSelect, onFocusOut } = { ...ARROW_NAV_DEFAULT_CONFIG, ...config },
     [gridX, setGridX] = useState(grid.x || 1),
     [gridY, setGridY] = useState(grid.y || 1),
     [vGridY, setVGridY] = useState(grid.vY || 1),
@@ -19,7 +19,6 @@ export function useArrowNavigation(containerRef: React.RefObject<HTMLElement>, c
     rtl = useMemo(() => isRtl ?? ("undefined" === typeof document ? false : getComputedStyle(containerRef.current || document.body).direction === "rtl"), [containerRef, isRtl]),
     mutationObserverRef = useRef<MutationObserver | null>(null),
     shouldSnub = useCallback(() => !enabled || !containerRef.current, [enabled, containerRef]),
-    isItemDisabled = useCallback((el: HTMLElement) => !el || el.matches('[disabled],[aria-disabled="true"],[inert],:disabled'), []),
     getItems = useCallback(() => (itemsRef.current = Array.from(containerRef.current?.querySelectorAll<HTMLElement>(selector) || [])), [containerRef, selector]);
 
   const getAbleIndex = useCallback(
@@ -30,13 +29,13 @@ export function useArrowNavigation(containerRef: React.RefObject<HTMLElement>, c
       let index = targetIndex;
       let attempts = 0;
       while (attempts < all.length) {
-        if (!isItemDisabled(all[index])) return index;
+        if (!isItemDisabled(all[index], disabledSelector)) return index;
         index = getTargetIndex({ key: e.key, currIndex: index, gridX, gridY, vGridY, length: all.length, loop, ctrlKey: e.ctrlKey, rtl });
         attempts++;
       }
       return null;
     },
-    [shouldSnub, isItemDisabled, gridX, gridY, vGridY, loop, rtl]
+    [shouldSnub, gridX, gridY, vGridY, loop, rtl]
   );
 
   const goToIndex = useCallback(
@@ -58,7 +57,7 @@ export function useArrowNavigation(containerRef: React.RefObject<HTMLElement>, c
     if (shouldSnub() || (!virtual && !roving)) return;
     const all = itemsRef.current;
     if (!all.length) return;
-    const tabbableIndex = defaultTabbableIndex !== null && !isItemDisabled(all[defaultTabbableIndex]) ? defaultTabbableIndex : getAbleIndex(0);
+    const tabbableIndex = defaultTabbableIndex !== null && !isItemDisabled(all[defaultTabbableIndex], disabledSelector) ? defaultTabbableIndex : getAbleIndex(0);
     for (let i = 0, len = all.length; i < len; i++) {
       const el = all[i],
         isActive = i === activeIndex;
@@ -67,7 +66,7 @@ export function useArrowNavigation(containerRef: React.RefObject<HTMLElement>, c
       else el.setAttribute("tabindex", baseTabIndex);
       if (virtual) el.setAttribute("aria-selected", String(isActive)), el.classList.toggle(activeClass, isActive);
     }
-  }, [shouldSnub, activeIndex, virtual, activeClass, roving, defaultTabbableIndex, getAbleIndex, isItemDisabled, baseTabIndex]);
+  }, [shouldSnub, activeIndex, virtual, activeClass, roving, defaultTabbableIndex, getAbleIndex, baseTabIndex]);
 
   const typeahead = useCallback(
     (key: string, e?: KeyEvent) => {
@@ -94,10 +93,10 @@ export function useArrowNavigation(containerRef: React.RefObject<HTMLElement>, c
         { key } = e;
       if (!all.length) return;
       if (virtual && (key === " " || key === "Enter")) return all[activeIndex]?.click();
-      if (t?.matches(DEFAULT_CONFIG.inputSelector) && !virtual) return;
+      if (t?.matches(ARROW_NAV_DEFAULT_CONFIG.inputSelector) && !virtual) return;
       if (isTypeahead && key.length === 1 && !e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey && /^[a-z0-9]$/i.test(key)) return typeahead(key, e);
       if (!NAV_KEYS.includes(key)) return;
-      if (!((e.currentTarget as HTMLElement)?.matches(DEFAULT_CONFIG.inputSelector) && gridX <= 1 && H_NAV_KEYS.includes(key))) e.preventDefault?.(), e.stopPropagation?.(); // virtual inputs can allow horizontal :)
+      if (!((e.currentTarget as HTMLElement)?.matches(ARROW_NAV_DEFAULT_CONFIG.inputSelector) && gridX <= 1 && H_NAV_KEYS.includes(key))) e.preventDefault?.(), e.stopPropagation?.(); // virtual inputs can allow horizontal :)
       const currIndex = virtual ? activeIndex : all.indexOf(getActiveEl(t?.ownerDocument) as HTMLElement),
         targetIndex = getTargetIndex({ currIndex, gridX, gridY, vGridY, length: all.length, loop, rtl, key, ctrlKey: e.ctrlKey });
       goToIndex(targetIndex, e);
@@ -172,7 +171,7 @@ export function useArrowNavigation(containerRef: React.RefObject<HTMLElement>, c
 
   useEffect(() => {
     if (shouldSnub()) return;
-    const setGrid = (g: Required<Config>["grid"]) => {
+    const setGrid = (g: Required<ArrowNavigationConfig>["grid"]) => {
       if (g.x) setGridX(g.x);
       if (g.y) setGridY(g.y);
       if (g.vY) setVGridY(g.vY);
@@ -195,3 +194,7 @@ export function useArrowNavigation(containerRef: React.RefObject<HTMLElement>, c
 
   return { gridX, gridY, vGridY, activeIndex, activeItem: useCallback(() => itemsRef.current[activeIndex] ?? null, [activeIndex]), items: useCallback(() => itemsRef.current, []), getAbleIndex, typeahead, goToIndex, simulateKey, sync };
 }
+
+export type * from "./types";
+export * from "./consts";
+export * from "./utils";

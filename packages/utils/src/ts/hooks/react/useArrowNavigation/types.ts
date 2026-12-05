@@ -1,6 +1,6 @@
 export type KeyEvent = Partial<KeyboardEvent> & Pick<KeyboardEvent, "key">;
 
-export type Config = {
+export type ArrowNavigationConfig = {
   /** Enables or disables navigation logic. @default  `null`. */
   enabled?: boolean | null;
   /** CSS selector used to collect focusable nav items. @default  `"[data-arrow-item]"` */
@@ -25,8 +25,10 @@ export type Config = {
   baseTabIndex?: string;
   /** Class applied to active item in virtual mode. @default  `"focus-outlined"`. */
   activeClass?: string;
-  /** Selector used for keyboard event source in virtual mode. @default  `"input[value],textarea,[contenteditable]"`. */
+  /** CSS selector used for keyboard event source in virtual mode. @default  `"input[value],textarea,[contenteditable]"`. */
   inputSelector?: string;
+  /** CSS selector used to determine disabled items. @default  `'[disabled],[aria-disabled="true"],[inert],:disabled'`. */
+  disabledSelector?: string;
   /** Scroll behavior options used when moving active item. @default  `{ block: "nearest", inline: "nearest" }`. */
   scrollIntoView?: ScrollIntoViewOptions;
   /** Focus behavior options used in non-virtual mode. @default  `{ preventScroll: false }`. */

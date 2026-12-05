@@ -1,5 +1,12 @@
 # @t007/utils
 
+## 1.0.1
+
+### Patch Changes
+
+- Added configurable `disabledSelector` support to arrow navigation hooks (`initArrowNavigation` and `useArrowNavigation`)
+- Exported `ARROW_NAV_DEFAULT_CONFIG`, navigation key constants, helper utilities, and `ArrowNavigationConfig` types from `@t007/utils/hooks/vanilla` and `@t007/utils/hooks/react`
+
 ## 1.0.0
 
 ### Major Changes

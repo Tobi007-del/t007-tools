@@ -1,5 +1,11 @@
 # @t007/toast
 
+## 1.0.1
+
+### Patch Changes
+
+- Exposed more library constants to the t007 global
+
 ## 1.0.0
 
 ### Major Changes

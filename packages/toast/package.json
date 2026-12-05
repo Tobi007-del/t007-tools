@@ -1,6 +1,6 @@
 {
   "name": "@t007/toast",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A lightweight, pure JS toast system.",
   "author": "Oketade Oluwatobiloba <tobioketade007@gmail.com>",
   "license": "MIT",

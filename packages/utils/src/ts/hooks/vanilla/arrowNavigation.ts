@@ -1,6 +1,6 @@
-import { DEFAULT_CONFIG, H_NAV_KEYS, NAV_KEYS } from "../react/useArrowNavigation/consts";
-import { getCommonAncestor, getGrid, getTargetIndex } from "../react/useArrowNavigation/utils";
-import type { Config as ArrowNavigationConfig, KeyEvent } from "../react/useArrowNavigation/types";
+import { ARROW_NAV_DEFAULT_CONFIG, H_NAV_KEYS, NAV_KEYS } from "../react/useArrowNavigation/consts";
+import { getCommonAncestor, getGrid, getTargetIndex, isItemDisabled } from "../react/useArrowNavigation/utils";
+import type { ArrowNavigationConfig, KeyEvent } from "../react/useArrowNavigation/types";
 import { getActiveEl } from "../../core/dom";
 
 export type ArrowNavigationHandle = {
@@ -34,7 +34,7 @@ export type ArrowNavigationHandle = {
 export function initArrowNavigation(container: HTMLElement, config: ArrowNavigationConfig = {}): ArrowNavigationHandle | void {
   const existing = (t007._arrownavs ??= new WeakMap<HTMLElement, ArrowNavigationHandle>()).get(container);
   if (!config.enabled || existing) return existing ? existing : undefined;
-  const { enabled: isEnabled, selector, focusOnHover, loop, virtual, typeahead: isTypeahead, resetMs, activeClass, inputSelector, defaultTabbableIndex, baseTabIndex, grid, rtl: isRtl, focusOptions, scrollIntoView, onSelect, onFocusOut, rovingTab } = { ...DEFAULT_CONFIG, ...config };
+  const { enabled: isEnabled, selector, focusOnHover, loop, virtual, typeahead: isTypeahead, resetMs, activeClass, inputSelector, disabledSelector, defaultTabbableIndex, baseTabIndex, grid, rtl: isRtl, focusOptions, scrollIntoView, onSelect, onFocusOut, rovingTab } = { ...ARROW_NAV_DEFAULT_CONFIG, ...config };
   let gridX = grid.x || 1,
     gridY = grid.y || 1,
     vGridY = grid.vY || 1,
@@ -46,7 +46,6 @@ export function initArrowNavigation(container: HTMLElement, config: ArrowNavigat
     roving = rovingTab ?? !virtual,
     rtl = isRtl ?? ("undefined" === typeof document ? false : getComputedStyle(container).direction === "rtl"),
     shouldSnub = () => !enabled || !container,
-    isItemDisabled = (el?: HTMLElement) => !el || el.matches('[disabled],[aria-disabled="true"],[inert],:disabled'),
     getItems = () => (items = Array.from(container.querySelectorAll<HTMLElement>(selector)));
 
   const getAbleIndex = (targetIndex: number, e: KeyEvent = { key: "ArrowRight", ctrlKey: false }): number | null => {
@@ -54,7 +53,7 @@ export function initArrowNavigation(container: HTMLElement, config: ArrowNavigat
     let index = targetIndex;
     let attempts = 0;
     while (attempts < items.length) {
-      if (!isItemDisabled(items[index])) return index;
+      if (!isItemDisabled(items[index], disabledSelector)) return index;
       index = getTargetIndex({ key: e.key, currIndex: index, gridX, gridY, vGridY, length: items.length, loop, ctrlKey: e.ctrlKey, rtl });
       attempts++;
     }
@@ -76,7 +75,7 @@ export function initArrowNavigation(container: HTMLElement, config: ArrowNavigat
   const updateDOM = () => {
     if (shouldSnub() || (!virtual && !roving) || !items.length) return;
     const hasDefaultTabbable = defaultTabbableIndex !== null && defaultTabbableIndex !== undefined,
-      tabbableIndex = hasDefaultTabbable && !isItemDisabled(items[defaultTabbableIndex!]) ? defaultTabbableIndex! : getAbleIndex(0);
+      tabbableIndex = hasDefaultTabbable && !isItemDisabled(items[defaultTabbableIndex!], disabledSelector) ? defaultTabbableIndex! : getAbleIndex(0);
     for (let i = 0, len = items.length; i < len; i++) {
       const el = items[i],
         isActive = i === activeIndex;
@@ -107,10 +106,10 @@ export function initArrowNavigation(container: HTMLElement, config: ArrowNavigat
     const { key } = e;
     if (!items.length) return;
     if (virtual && (key === " " || key === "Enter")) return items[activeIndex]?.click();
-    if (t?.matches(DEFAULT_CONFIG.inputSelector) && !virtual) return;
+    if (t?.matches(ARROW_NAV_DEFAULT_CONFIG.inputSelector) && !virtual) return;
     if (isTypeahead && key.length === 1 && !e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey && /^[a-z0-9]$/i.test(key)) return typeahead(key, e);
     if (!NAV_KEYS.includes(key)) return;
-    if (!((e.currentTarget as HTMLElement)?.matches(DEFAULT_CONFIG.inputSelector) && gridX <= 1 && H_NAV_KEYS.includes(key))) e.preventDefault?.(), e.stopPropagation?.(); // virtual inputs can allow horizontal :)
+    if (!((e.currentTarget as HTMLElement)?.matches(ARROW_NAV_DEFAULT_CONFIG.inputSelector) && gridX <= 1 && H_NAV_KEYS.includes(key))) e.preventDefault?.(), e.stopPropagation?.(); // virtual inputs can allow horizontal :)
     const currIndex = virtual ? activeIndex : items.indexOf(getActiveEl(t?.ownerDocument) as HTMLElement),
       targetIndex = getTargetIndex({ currIndex, gridX, gridY, vGridY, length: items.length, loop, rtl, key, ctrlKey: e.ctrlKey });
     goToIndex(targetIndex, e);
@@ -182,3 +181,7 @@ export function initArrowNavigation(container: HTMLElement, config: ArrowNavigat
 export const removeArrowNavigation = (container: HTMLElement) => t007._arrownavs?.get(container)?.destroy();
 
 export const syncArrowNavigation = (container: HTMLElement) => t007._arrownavs?.get(container)?.sync();
+
+export * from "../react/useArrowNavigation/consts";
+export * from "../react/useArrowNavigation/utils";
+export type * from "../react/useArrowNavigation/types";
